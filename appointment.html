@@ -1,0 +1,210 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Book Appointment — TeleCure</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+</head>
+<body class="bg-white text-gray-800">
+
+  <div class="max-w-4xl mx-auto p-6">
+
+    <!-- header -->
+    <header class="flex items-center justify-between mb-6">
+      <div class="flex items-center gap-3">
+        <img src="logo.png" alt="logo" class="w-8 h-8 rounded-full">
+        <span class="font-semibold">TeleCure</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <a id="nav-dashboard" href="dashboard.html" class="text-sm text-indigo-600">Dashboard</a>
+        <button id="btnLogout" class="ml-3 px-3 py-1 rounded bg-red-600 text-white text-sm">Logout</button>
+      </div>
+    </header>
+
+    <h1 class="text-2xl font-semibold mb-2">Book an appointment</h1>
+    <p class="text-sm text-gray-600 mb-6">Choose a doctor, pick a date/time and confirm. (Demo — stored locally.)</p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+      <!-- left: booking form -->
+      <div class="p-4 border rounded">
+        <h2 class="font-medium mb-3">Book now</h2>
+
+        <label class="text-sm">Doctor</label>
+        <select id="doctorSelect" class="w-full border rounded px-3 py-2 mb-3"></select>
+
+        <label class="text-sm">Date & time</label>
+        <input id="apptDate" type="datetime-local" class="w-full border rounded px-3 py-2 mb-3" />
+
+        <label class="text-sm">Patient name</label>
+        <input id="patientName" class="w-full border rounded px-3 py-2 mb-3" />
+
+        <div class="flex gap-3">
+          <button id="btnBook" class="bg-indigo-600 text-white px-4 py-2 rounded">Confirm Booking</button>
+          <button id="btnClear" class="bg-gray-100 px-4 py-2 rounded">Clear</button>
+        </div>
+
+        <p id="msg" class="mt-3 text-sm text-red-600"></p>
+      </div>
+
+      <!-- right: sample doctors -->
+      <div>
+        <h2 class="font-medium mb-3">Available doctors</h2>
+        <div id="doctorsList" class="space-y-3"></div>
+      </div>
+
+    </div>
+
+    <hr class="my-6" />
+
+    <h2 class="text-lg font-medium mb-3">Your upcoming appointments</h2>
+    <div id="myAppts" class="space-y-3"></div>
+
+  </div>
+
+<script>
+/* Client-side demo persistence (localStorage) and auth-protect */
+// Helpers
+function getSession() {
+  try { return JSON.parse(localStorage.getItem('telecure_session')); }
+  catch { return null; }
+}
+function requireLogin() {
+  const s = getSession();
+  if (!s || !s.username) { location.href = 'login.html'; return null; }
+  return s;
+}
+
+// Demo doctor data
+const DOCTORS = [
+  { id: 1, name: 'Dr. Rina Kapoor', specialty: 'General Practitioner', hospital:'City Health Clinic' },
+  { id: 2, name: 'Dr. S. Verma', specialty: 'Dermatologist', hospital:'SkinCare Center' },
+  { id: 3, name: 'Dr. Manoj Singh', specialty: 'Cardiologist', hospital:'Heart Institute' },
+  { id: 4, name: 'Dr. Aisha Rao', specialty: 'Pediatrics', hospital:'Children Care' },
+  { id: 5, name: 'Dr. Vikram Das', specialty: 'Psychiatry', hospital:'MindWell' },
+];
+
+// Appointments in localStorage key
+const APPT_KEY = 'telecure_appointments';
+
+// Basic CRUD for appointments (stored array)
+function loadAppointments() {
+  try { return JSON.parse(localStorage.getItem(APPT_KEY)) || []; }
+  catch { return []; }
+}
+function saveAppointments(list) {
+  localStorage.setItem(APPT_KEY, JSON.stringify(list));
+}
+function addAppointment(appt) {
+  const list = loadAppointments();
+  list.push(appt);
+  saveAppointments(list);
+}
+function removeAppointment(id) {
+  let list = loadAppointments();
+  list = list.filter(a => a.id !== id);
+  saveAppointments(list);
+}
+
+// Page init
+(function init() {
+  const session = requireLogin();
+  if (!session) return;
+
+  // populate doctors select and list
+  const sel = document.getElementById('doctorSelect');
+  const dl = document.getElementById('doctorsList');
+  DOCTORS.forEach(d => {
+    const opt = document.createElement('option');
+    opt.value = d.id; opt.textContent = `${d.name} — ${d.specialty}`;
+    sel.appendChild(opt);
+
+    const card = document.createElement('div');
+    card.className = 'p-3 border rounded';
+    card.innerHTML = `<div class="font-medium">${d.name}</div><div class="text-sm text-gray-600">${d.specialty} • ${d.hospital}</div>`;
+    dl.appendChild(card);
+  });
+
+  // prefill patient name
+  document.getElementById('patientName').value = session.username;
+
+  // show user's appointments
+  renderMyAppointments(session.username);
+
+  // button handlers
+  document.getElementById('btnBook').addEventListener('click', () => {
+    const doctorId = parseInt(sel.value);
+    const doctor = DOCTORS.find(x => x.id === doctorId);
+    const datetime = document.getElementById('apptDate').value;
+    const patient = document.getElementById('patientName').value.trim();
+    const msg = document.getElementById('msg');
+
+    if (!doctor || !datetime || !patient) { msg.textContent = 'Please select a doctor, date/time and enter patient name.'; return; }
+
+    const appt = {
+      id: Date.now(),
+      doctor_id: doctor.id,
+      doctor_name: doctor.name,
+      patient_name: patient,
+      datetime: datetime
+    };
+    addAppointment(appt);
+    msg.textContent = 'Booked!';
+    setTimeout(()=>msg.textContent = '', 1500);
+    renderMyAppointments(session.username);
+  });
+
+  document.getElementById('btnClear').addEventListener('click', ()=> {
+    document.getElementById('apptDate').value = '';
+  });
+
+  // logout
+  document.getElementById('btnLogout').addEventListener('click', () => {
+    localStorage.removeItem('telecure_session');
+    location.href = 'index.html';
+  });
+
+  // dashboard nav
+  document.getElementById('nav-dashboard').addEventListener('click', (e)=> {
+    e.preventDefault(); location.href = 'dashboard.html';
+  });
+})();
+
+// render user's appointments
+function renderMyAppointments(username) {
+  const container = document.getElementById('myAppts');
+  container.innerHTML = '';
+  const list = loadAppointments().filter(a => a.patient_name === username);
+  if (list.length === 0) {
+    container.innerHTML = '<div class="text-sm text-gray-600">No upcoming appointments.</div>';
+    return;
+  }
+  list.forEach(a => {
+    const el = document.createElement('div');
+    el.className = 'p-3 border rounded flex items-center justify-between';
+    el.innerHTML = `
+      <div>
+        <div class="font-medium">${a.doctor_name}</div>
+        <div class="text-sm text-gray-600">${new Date(a.datetime).toLocaleString()}</div>
+      </div>
+      <div>
+        <button data-id="${a.id}" class="cancel-btn px-3 py-1 bg-red-100 text-red-700 rounded text-sm">Cancel</button>
+      </div>
+    `;
+    container.appendChild(el);
+  });
+
+  container.querySelectorAll('.cancel-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = parseInt(btn.getAttribute('data-id'));
+      if (confirm('Cancel this appointment?')) {
+        removeAppointment(id);
+        renderMyAppointments(getSession().username);
+      }
+    });
+  });
+}
+</script>
+</body>
+</html>

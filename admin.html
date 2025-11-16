@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Admin — TeleCure</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+</head>
+<body class="p-8">
+<script>
+  function getSession() {
+    try { return JSON.parse(localStorage.getItem('telecure_session')); }
+    catch { return null; }
+  }
+  (function(){
+    const s = getSession();
+    if (!s) { location.href = 'login.html'; return; }
+    if (s.role !== 'admin') { alert('Admin access required'); location.href = 'dashboard.html'; return; }
+
+    document.body.innerHTML = `
+      <div class="max-w-4xl mx-auto">
+        <header class="flex items-center justify-between">
+          <h1 class="text-2xl font-semibold">Admin Panel — ${s.username}</h1>
+          <div>
+            <button id="btnLogout" class="px-3 py-1 bg-red-600 text-white rounded">Logout</button>
+          </div>
+        </header>
+
+        <section class="mt-6">
+          <h2 class="text-lg font-medium">Site Stats (demo)</h2>
+          <pre id="stats" class="mt-2 bg-gray-100 p-3 rounded text-sm"></pre>
+        </section>
+      </div>
+    `;
+
+    document.getElementById('btnLogout').addEventListener('click', ()=>{
+      localStorage.removeItem('telecure_session');
+      location.href = 'index.html';
+    });
+
+    // Demo admin-only content
+    document.getElementById('stats').innerText = JSON.stringify({
+      users: 124,
+      todaysAppointments: 7,
+      activeDoctors: 12
+    }, null, 2);
+  })();
+</script>
+</body>
+</html>
+

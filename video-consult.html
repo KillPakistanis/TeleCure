@@ -1,0 +1,70 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Video Consult — TeleCure</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+</head>
+<body class="bg-white text-gray-800">
+
+<script>
+  function getSession(){ try { return JSON.parse(localStorage.getItem('telecure_session')); } catch { return null; } }
+  if (!getSession() || !getSession().username) location.href = 'login.html';
+</script>
+
+<header class="p-4 border-b">
+  <div class="max-w-5xl mx-auto flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <img src="logo.png" alt="logo" class="w-8 h-8 rounded-full">
+      <a href="index.html" class="font-semibold">TeleCure</a>
+      <nav class="ml-6 space-x-4 text-sm text-gray-600 hidden md:inline-flex">
+        <a href="medicines.html">Medicines</a>
+        <a href="find-doctors.html">Find Doctors</a>
+        <a href="video-consult.html" class="text-indigo-600 font-medium">Video Consult</a>
+        <a href="lab-tests.html">Lab Tests</a>
+      </nav>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <a href="dashboard.html" class="text-sm text-gray-700">Dashboard</a>
+      <div class="bg-indigo-100 text-indigo-700 px-3 py-1 rounded text-sm font-medium" id="usernameTag"></div>
+      <button id="btnLogout" class="ml-2 px-3 py-1 rounded bg-red-600 text-white text-sm">Logout</button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-5xl mx-auto p-6">
+  <h1 class="text-2xl font-semibold mb-4">Video Consultation (Demo)</h1>
+  <p class="text-sm text-gray-600 mb-6">This demo simulates a video consult flow. For real video calls, integrate Jitsi / WebRTC / Twilio.</p>
+
+  <!-- Demo UI -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div class="border rounded p-4">
+      <div class="bg-black h-56 rounded flex items-center justify-center text-white">Video preview (demo)</div>
+      <div class="mt-3 flex gap-2">
+        <button class="px-3 py-1 bg-indigo-600 text-white rounded">Start Call</button>
+        <button class="px-3 py-1 bg-gray-100 rounded">End Call</button>
+      </div>
+    </div>
+
+    <div class="border rounded p-4">
+      <h3 class="font-medium">Consult details</h3>
+      <p class="text-sm text-gray-600 mt-2">Select a doctor from Find Doctors or Book Appointment first.</p>
+    </div>
+  </div>
+</main>
+
+<script>
+  // populate username and logout
+  (function(){
+    const s = getSession();
+    document.getElementById('usernameTag').innerText = s.username;
+    document.getElementById('btnLogout').addEventListener('click', ()=> {
+      localStorage.removeItem('telecure_session');
+      location.href = 'index.html';
+    });
+  })();
+</script>
+</body>
+</html>
